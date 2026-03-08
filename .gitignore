@@ -1,0 +1,16 @@
+build/
+
+# Runtime/compiler outputs
+*.aicb
+*.dylib
+*.so
+*.dll
+*.meta
+*.ll
+*.gen.cpp
+*.wrapper.cpp
+*.step1.mlir
+*.step2.mlir
+
+# macOS
+.DS_Store
