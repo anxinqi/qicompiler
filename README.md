@@ -1,6 +1,6 @@
-# AiCompiler (MLIR Out-of-Tree)
+# QiCompiler (MLIR Out-of-Tree)
 
-AiCompiler is an MLIR-based AI compiler prototype with dual backends:
+QiCompiler is an MLIR-based AI compiler prototype with dual backends:
 - `interp`: compile to `.aicb` and execute with interpreter runtime
 - `native`: progressive lowering to LLVM dialect, then emit native shared library (`.dylib`/`.so`)
 

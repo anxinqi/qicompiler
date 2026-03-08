@@ -388,7 +388,7 @@ mlir::LogicalResult compileWithCodegenConfig(
   if (mlir::failed(writeNativeWrapper(model, wrapper)))
     return mlir::failure();
 
-  std::string cmd4 = tc.cxx + " -O3 -shared -fPIC " + quote(llvmIR) + " " +
+  std::string cmd4 = tc.cxx + " -O3 -Wno-override-module -shared -fPIC " + quote(llvmIR) + " " +
                      quote(wrapper) + " -o " + quote(outputPath);
   if (!runCmd(cmd4))
     return mlir::failure();

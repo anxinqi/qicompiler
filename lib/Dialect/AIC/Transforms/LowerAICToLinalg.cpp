@@ -16,11 +16,11 @@ namespace {
 
 static Value createZeroInitTensor(PatternRewriter &rewriter, Location loc,
                                   RankedTensorType tensorTy) {
-  Value empty = rewriter.create<tensor::EmptyOp>(loc, tensorTy.getShape(),
-                                                 tensorTy.getElementType());
-  Value zero =
-      rewriter.create<arith::ConstantOp>(loc, rewriter.getZeroAttr(tensorTy.getElementType()));
-  return rewriter.create<linalg::FillOp>(loc, zero, empty).result();
+  Value empty =
+      tensor::EmptyOp::create(rewriter, loc, tensorTy.getShape(), tensorTy.getElementType());
+  Value zero = arith::ConstantOp::create(rewriter, loc,
+                                         rewriter.getZeroAttr(tensorTy.getElementType()));
+  return linalg::FillOp::create(rewriter, loc, zero, empty).result();
 }
 
 struct LowerMatmulPattern : OpRewritePattern<MatmulOp> {
@@ -33,9 +33,9 @@ struct LowerMatmulPattern : OpRewritePattern<MatmulOp> {
       return rewriter.notifyMatchFailure(op, "expected ranked tensor result");
 
     Value init = createZeroInitTensor(rewriter, op.getLoc(), resultTy);
-    auto matmul = rewriter.create<linalg::MatmulOp>(
-        op.getLoc(), TypeRange{resultTy}, ValueRange{op.getLhs(), op.getRhs()},
-        ValueRange{init});
+    auto matmul = linalg::MatmulOp::create(rewriter, op.getLoc(), TypeRange{resultTy},
+                                           ValueRange{op.getLhs(), op.getRhs()},
+                                           ValueRange{init});
     rewriter.replaceOp(op, matmul->getResults());
     return success();
   }
@@ -58,15 +58,16 @@ struct LowerReluPattern : OpRewritePattern<ReluOp> {
         rank, utils::IteratorType::parallel);
 
     Value init = createZeroInitTensor(rewriter, op.getLoc(), resultTy);
-    auto generic = rewriter.create<linalg::GenericOp>(
-        op.getLoc(), TypeRange{resultTy}, ValueRange{op.getInput()},
+    auto generic = linalg::GenericOp::create(
+        rewriter, op.getLoc(), TypeRange{resultTy}, ValueRange{op.getInput()},
         ValueRange{init}, indexingMaps, iteratorTypes,
         [&](OpBuilder &b, Location loc, ValueRange args) {
-          Value zero =
-              b.create<arith::ConstantOp>(loc, b.getZeroAttr(resultTy.getElementType()));
-          Value pred = b.create<arith::CmpFOp>(loc, arith::CmpFPredicate::OGT, args[0], zero);
-          Value relu = b.create<arith::SelectOp>(loc, pred, args[0], zero);
-          b.create<linalg::YieldOp>(loc, relu);
+          Value zero = arith::ConstantOp::create(
+              b, loc, b.getZeroAttr(resultTy.getElementType()));
+          Value pred =
+              arith::CmpFOp::create(b, loc, arith::CmpFPredicate::OGT, args[0], zero);
+          Value relu = arith::SelectOp::create(b, loc, pred, args[0], zero);
+          linalg::YieldOp::create(b, loc, relu);
         });
 
     rewriter.replaceOp(op, generic->getResults());
